@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IIUC Connect — Prototype (Dark Mode)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="connect.css" />
+  <style>
+    /* Fix file input to look like button */
+    .file-upload-wrapper {
+      position: relative;
+      display: inline-block;
+    }
+
+    .file-upload-wrapper input[type="file"] {
+      opacity: 0;
+      width: 0.1px;
+      height: 0.1px;
+      position: absolute;
+      z-index: -1;
+    }
+
+    .file-upload-btn {
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #00bfae, #008a78);
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      border: none;
+    }
+
+    .file-upload-btn:hover {
+      box-shadow: 0 0 20px rgba(0, 191, 174, 0.4);
+      transform: translateY(-2px);
+    }
+
+    #main-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: #111;
+      color: #ccc;
+      text-align: center;
+      padding: 10px 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .footer-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- NAVBAR -->
+  <nav id="main-navbar">
+    <div class="nav-left">
+      <h1>IIUC Connect</h1>
+    </div>
+    <div class="nav-right">
+      <button id="logout-btn" class="nav-btn" style="display: none;">Logout</button>
+    </div>
+  </nav>
+
+  <div id="home-view" class="active">
+    <div class="login-box fade-in">
+      <h2>Welcome to <br>IIUC Connect</h2>
+      <p class="subtitle">Select your role to explore the platform.</p>
+      <div class="input-group">
+        <label for="role-select">Choose Role</label>
+        <select id="role-select">
+          <option value="student">Student</option>
+          <option value="teacher">Teacher</option>
+          <option value="admin">Admin</option>
+          <option value="guest">Guest</option>
+        </select>
+      </div>
+      <button class="login-btn glow" onclick="loginSimulate()">
+        Enter Dashboard
+      </button>
+    </div>
+  </div>
+
+  <div id="app-container">
+    <aside id="sidebar-menu" class="sidebar"></aside>
+    <main id="main-dashboard" class="main-content fade-in"></main>
+  </div>
+
+  <script>
+    const homeView = document.getElementById("home-view");
+    const appContainer = document.getElementById("app-container");
+    const sidebarMenu = document.getElementById("sidebar-menu");
+    const mainDashboard = document.getElementById("main-dashboard");
+    const logoutBtn = document.getElementById("logout-btn");
+    const roleSelect = document.getElementById("role-select");
+
+    const studentCourses = [
+      { code: "CSE-1101", title: "Programming Fundamentals", dept: "CSE", section: "A" },
+      { code: "PHY-1102", title: "Physics", dept: "Science", section: "B" },
+      { code: "MAT-1103", title: "Calculus", dept: "Math", section: "A" },
+    ];
+
+    const studentRoutine = [
+      { day: "Sunday", course: "CSE-1101", time: "10:00 - 11:30" },
+      { day: "Monday", course: "PHY-1102", time: "12:00 - 13:30" },
+      { day: "Wednesday", course: "MAT-1103", time: "14:00 - 15:30" },
+    ];
+
+    const adminPendingStudents = [
+      { id: "S-001", name: "Rahim Khan", email: "rahim@external.com" },
+      { id: "S-002", name: "Karim Ali", email: "karim@external.com" },
+    ];
+
+    const roles = {
+      student: {
+        welcome: "Student Dashboard",
+        menu: [
+          { name: "Course Registration", action: "loadRegistration()" },
+          { name: "Class Routine", action: "loadRoutine()" },
+          { name: "My Resources", action: "loadResources()" },
+          { name: "Events", action: "loadEvents()" },
+        ],
+        initialLoad: "loadRegistration",
+      },
+      teacher: {
+        welcome: "Teacher Dashboard",
+        menu: [
+          { name: "View Routine", action: "loadTeacherRoutine()" },
+          { name: "Resources", action: "loadTeacherResources()" },
+          { name: "My Courses", action: "loadTeacherCourses()" },
+          { name: "Events", action: "loadEvents()" },
+        ],
+        initialLoad: "loadTeacherRoutine",
+      },
+      admin: {
+        welcome: "Admin Panel",
+        menu: [
+          { name: "Student Validation", action: "loadAdminValidation()" },
+          { name: "Manage Routines", action: "loadAdminRoutine()" },
+          { name: "Manage Resources", action: "loadAdminResources()" },
+          { name: "Events", action: "loadAdminEvents()" },
+        ],
+        initialLoad: "loadAdminValidation",
+      },
+      guest: {
+        welcome: "Guest Access",
+        menu: [{ name: "View Events", action: "loadGuestEvent()" }],
+        initialLoad: "loadGuestEvent",
+      },
+    };
+
+    let currentRole = "";
+
+    function loginSimulate() {
+      currentRole = roleSelect.value;
+      homeView.style.display = "none";
+      appContainer.style.display = "flex";
+      sidebarMenu.style.display = "flex";
+      mainDashboard.style.display = "block";
+      logoutBtn.style.display = "block";
+
+      renderSidebar(currentRole);
+      eval(`${roles[currentRole].initialLoad}()`);
+    }
+
+    logoutBtn.onclick = () => {
+      homeView.style.display = "flex";
+      appContainer.style.display = "none";
+      sidebarMenu.innerHTML = "";
+      mainDashboard.innerHTML = "";
+      logoutBtn.style.display = "none";
+    };
+
+    function renderSidebar(role) {
+      sidebarMenu.innerHTML = "";
+      const menuItems = roles[role].menu;
+      menuItems.forEach((item, index) => {
+        const btn = document.createElement("button");
+        btn.innerHTML = item.name;
+        btn.onclick = () => {
+          document.querySelectorAll(".sidebar-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          eval(item.action);
+        };
+        btn.className = "sidebar-btn";
+        if (index === 0) btn.classList.add("active");
+        sidebarMenu.appendChild(btn);
+      });
+    }
+
+    function renderDashboard(title, content) {
+      mainDashboard.innerHTML = `
+      <div class="dashboard-header">
+        <h2>${roles[currentRole].welcome}</h2>
+        <h3>${title}</h3>
+      </div>
+      <div class="fade-in">${content}</div>
+    `;
+    }
+
+    // Student Functions
+    function loadRegistration() {
+      const cards = studentCourses
+        .map(
+          (c) => `
+        <div class="card scale-in">
+          <h3>${c.code}: ${c.title}</h3>
+          <p><strong>Dept:</strong> ${c.dept}</p>
+          <p><strong>Section:</strong> ${c.section}</p>
+          <button class="btn glow" onclick="alert('Registered ${c.code}')">Register</button>
+        </div>`
+        )
+        .join("");
+      renderDashboard("Course Registration", `<div class="card-container">${cards}</div>`);
+    }
+
+    function loadRoutine() {
+      const rows = studentRoutine
+        .map(
+          (r) => `
+        <tr>
+          <td>${r.day}</td><td>${r.course}</td><td>${r.time}</td>
+        </tr>`
+        )
+        .join("");
+      renderDashboard(
+        "Class Routine",
+        `<table><thead><tr><th>Day</th><th>Course</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table>`
+      );
+    }
+
+    function loadResources() {
+      renderDashboard(
+        "Resources",
+        `<p>Simulated: View your course materials here.</p>
+      <div class="card"><h3>CSE-1101 Midterm</h3><p>Paid access</p>
+        <div class="file-upload-wrapper">
+          <label class="file-upload-btn">
+            Download Resource 
+          </label>
+        </div>
+      </div>
+      <div class="card"><h3>CSE-1101 Final</h3><p>Paid access</p>
+        <div class="file-upload-wrapper">
+          <label class="file-upload-btn">
+            Download Resource 
+          </label>
+        </div>
+      </div>`
+      );
+    }
+
+    // All roles Events
+    function loadEvents() {
+      renderDashboard(
+        "Manage Events",
+        `<div class="card">
+        <h3>Create New Event</h3>
+        <input type="text" placeholder="Event Title" id="event-title">
+        <input type="text" placeholder="Event Price" id="event-title">
+        <input type="text" placeholder="Event Location" id="event-title">
+        <input type="text" placeholder="Comments" id="event-title">
+        <input type="date" id="event-date">
+        <button class="btn glow" onclick="addEvent()">Add Event</button>
+      </div>
+      <div class="card">
+        <h3>Check Your Event</h3>
+        <button class="btn glow">Add Event</button>
+      </div>`
+      );
+    }
+
+    // Teacher Functions
+    function loadTeacherRoutine() {
+      renderDashboard(
+        "Teaching Routine",
+        `<table><tr><th>Course</th><th>Time</th><th>Section</th></tr><tr><td>DBMS</td><td>Sun 10:00</td><td>C</td></tr></table>`
+      );
+    }
+
+    function loadTeacherResources() {
+      renderDashboard(
+        "Teaching Resources",
+        `<div class="card"><h3>DBMS</h3>
+        
+        <button class="btn glow">Check</button>
+      </div>
+      <div class="card"><h3>SE</h3>
+        
+        <button class="btn glow">Check</button>
+      </div>`
+
+
+      );
+    }
+
+    function loadTeacherCourses() {
+      renderDashboard("My Courses", `<ul><li>CSE-2201 - DBMS</li><li>CSE-3302 - Web Dev</li></ul>`);
+    }
+    // Admin Functions
+    function loadAdminValidation() {
+      const rows = adminPendingStudents
+        .map(
+          (s) => `
+          <tr>
+            <td>${s.id}</td>
+            <td>${s.name}</td>
+            <td>${s.email}</td>
+            <td>
+              <button class="btn glow" onclick="approveStudent('${s.id}')">Approve</button>
+              <button class="btn danger" onclick="rejectStudent('${s.id}')">Reject</button>
+            </td>
+          </tr>`
+        )
+        .join("");
+      renderDashboard(
+        "Pending Students",
+        `<table>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Action</th>
+            </tr>
+            ${rows}
+          </table>`
+      );
+    }
+
+    function loadAdminRoutine() {
+      renderDashboard(
+        "Manage Routines",
+        `<div class="card">
+            <h3>Add New Routine</h3>
+            <input type="text" placeholder="Course Code" id="routine-course">
+            <input type="text" placeholder="Day" id="routine-day">
+            <input type="text" placeholder="Time" id="routine-time">
+             <input type="text" placeholder="Teacher" id="routine-time">
+              <input type="text" placeholder="Section" id="routine-time">
+               <input type="text" placeholder="Room" id="routine-time">
+                <input type="text" placeholder="Department" id="routine-time">
+            <button class="btn glow" onclick="addRoutine()">Add Routine</button>
+          </div>`
+      );
+    }
+
+    function loadAdminResources() {
+      renderDashboard(
+        "Manage Resources",
+        `<div class="card">
+            <h3>Upload Departmental Resource</h3>
+            <div id="resource-selection" class="login-box" style="padding:16px; margin-bottom:16px;">
+              <p class="subtitle" style="margin-bottom:10px;">Select Resource Type</p>
+              <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <button class="login-btn resource-btn" data-type="mid-resource">Mid Resource</button>
+                <button class="login-btn resource-btn" data-type="mid-previous">Mid Previous</button>
+                <button class="login-btn resource-btn" data-type="final-resource">Final Resource</button>
+                <button class="login-btn resource-btn" data-type="final-previous">Final Previous</button>
+              </div>
+            </div>
+            <div class="file-upload-wrapper">
+              <label class="file-upload-btn">
+                Choose File
+                <input type="file" id="admin-resource-file">
+              </label>
+            </div>
+            <button class="btn glow" id="admin-upload-btn">Upload</button>
+          </div>`
+      );
+
+      const resourceButtons = document.querySelectorAll(".resource-btn");
+      let selectedResourceType = null;
+
+      resourceButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          resourceButtons.forEach(b => b.style.background = "");
+          resourceButtons.forEach(b => b.style.color = "");
+          btn.style.background = "var(--accent)";
+          btn.style.color = "#fff";
+          selectedResourceType = btn.getAttribute("data-type");
+        });
+      });
+
+      document.getElementById("admin-upload-btn").addEventListener("click", () => {
+        const fileInput = document.getElementById("admin-resource-file");
+        if (!selectedResourceType) {
+          alert("Please select a resource type!");
+          return;
+        }
+        if (!fileInput.files.length) {
+          alert("Please choose a file to upload.");
+          return;
+        }
+        const fileName = fileInput.files[0].name;
+        alert(`Uploading "${fileName}" as "${selectedResourceType}"`);
+        fileInput.value = "";
+      });
+    }
+
+    function loadAdminEvents() {
+      renderDashboard(
+        "Manage Events",
+        `<div class="card">
+            <h3>Create New Event</h3>
+            <input type="text" placeholder="Event Title" id="event-title">
+            <input type="text" placeholder="Event Price" id="event-title">
+            <input type="text" placeholder="Event Location" id="event-title">
+            <input type="text" placeholder="Comments" id="event-title">
+            <input type="date" id="event-date">
+            <button class="btn glow" onclick="addEvent()">Add Event</button>
+          </div>
+          <div class="card">
+        <h3>Check Your Event</h3>
+        <button class="btn glow">Add Event</button>
+      </div>`
+      );
+    }
+
+    function approveStudent(id) {
+      alert(`Approved student with ID: ${id}`);
+    }
+
+    function rejectStudent(id) {
+      alert(`Rejected student with ID: ${id}`);
+    }
+
+    function addRoutine() {
+      const course = document.getElementById("routine-course").value;
+      const day = document.getElementById("routine-day").value;
+      const time = document.getElementById("routine-time").value;
+      alert(`Routine added: ${course} on ${day} at ${time}`);
+    }
+
+    function addEvent() {
+      const title = document.getElementById("event-title").value;
+      const date = document.getElementById("event-date").value;
+      alert(`Event created: ${title} on ${date}`);
+    }
+
+    // Guest Events
+    function loadGuestEvent() {
+      renderDashboard("Guest Event", `<div class="card"><h3>Alumni Reunion 2025</h3><p>Dec 20, 2025</p><label class="file-upload-btn">
+            Check Details
+          </label></div>`);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      appContainer.style.display = "none";
+    });
+  </script>
+
+  <footer id="main-footer">
+    <div class="footer-content">
+      <p>© 2025 IIUC Connect. All Rights Reserved.</p>
+      <p class="footer-tagline">Designed with 🌐 for smarter academic collaboration.</p>
+    </div>
+  </footer>
+</body>
+
+</html>
